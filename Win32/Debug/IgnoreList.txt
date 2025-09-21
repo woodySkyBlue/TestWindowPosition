@@ -1,0 +1,9 @@
+explorer.exe
+SearchHost.exe
+ShellExperienceHost.exe
+TestWindowPosition.exe
+ApplicationFrameHost.exe
+PfuSshImgMonitor.exe
+PfuSshMain.exe
+ScreenInStyle.exe
+SystemSettings.exe
