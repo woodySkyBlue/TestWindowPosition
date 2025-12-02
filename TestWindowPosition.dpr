@@ -12,6 +12,5 @@ begin
   Application.Initialize;
   Application.MainFormOnTaskbar := True;
   Application.CreateForm(TFormMain, FormMain);
-  Application.CreateForm(TFormSaveAppData, FormSaveAppData);
   Application.Run;
 end.

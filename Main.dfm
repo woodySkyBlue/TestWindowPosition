@@ -61,4 +61,17 @@ object FormMain: TFormMain
     TabOrder = 2
     OnClick = ButtonUpdateAppPositionClick
   end
+  object ButtonSaveAppPosition: TButton
+    Left = 166
+    Top = 11
+    Width = 195
+    Height = 38
+    Margins.Left = 5
+    Margins.Top = 5
+    Margins.Right = 5
+    Margins.Bottom = 5
+    Caption = #12450#12503#12522#34920#31034#20301#32622#12398#35352#25014
+    TabOrder = 3
+    OnClick = ButtonSaveAppPositionClick
+  end
 end

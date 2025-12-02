@@ -1,1 +1,2 @@
-ƒƒ‚’ ,Notepad,Notepad.exe,6,10,800,600
+Delphi,TAppBuilder,bds.exe,1370,2,2470,2088
+ƒƒ‚’ ,Notepad,Notepad.exe,1248,467,1052,1121

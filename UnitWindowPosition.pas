@@ -25,6 +25,7 @@ type
   public
     function IsApplicationExist(AClassName, AExeName: string): Boolean;
     function IsAppNameExist(AAppName: string): Boolean;
+    procedure SetData(AClassName, AExeName: string; ARect: TRect); overload;
     procedure SetData(AAppName, AClassName, AExeName: string; ARect: TRect); overload;
     procedure SetData(ACommaText: string); overload;
     procedure SaveToList(AList: TStrings);
@@ -42,9 +43,11 @@ type
     constructor Create;
     destructor Destroy; override;
     function IsApplicationExist(AClassName, AExeName: string): Boolean;
-    function Add(AAppName, AClasName, AExeName: string; ARect: TRect): TAddType;
+    //function Add(AAppName, AClasName, AExeName: string; ARect: TRect): TAddType;
     function Count: Integer;
     function IsAppNameExist(AAppName: string): Boolean;
+    procedure Add(AAppName, AClasName, AExeName: string; ARect: TRect);
+    procedure Update(AClasName, AExeName: string; ARect: TRect);
     procedure SaveToFile(AFileName: string);
     procedure LoadFromFile(AFileName: string);
     property Data[AIndex: Integer]: TWindowData read GetData;
@@ -63,7 +66,7 @@ end;
 
 function TWindowData.IsAppNameExist(AAppName: string): Boolean;
 begin
-  Result := AppName = Self.FAppName;
+  Result := (AAppName = Self.FAppName);
 end;
 
 function TWindowData.ProcDataToCommaText: string;
@@ -100,15 +103,20 @@ begin
   end;
 end;
 
-procedure TWindowData.SetData(AAppName, AClassName, AExeName: string; ARect: TRect);
+procedure TWindowData.SetData(AClassName, AExeName: string; ARect: TRect);
 begin
-  Self.FAppName := AAppName;
   Self.FClassName := AClassName;
   Self.FExeName := AExeName;
   Self.FPosition.Left := ARect.Left;
   Self.FPosition.Top := ARect.Top;
   Self.FPosition.Width := ARect.Width;
   Self.FPosition.Height := ARect.Height;
+end;
+
+procedure TWindowData.SetData(AAppName, AClassName, AExeName: string; ARect: TRect);
+begin
+  Self.FAppName := AAppName;
+  Self.SetData(AClassName, AExeName, ARect);
 end;
 
 { TWindowManager }
@@ -154,29 +162,52 @@ begin
   end;
 end;
 
-function TWindowManager.Add(AAppName, AClasName, AExeName: string; ARect: TRect): TAddType;
-var
-  FData: TWindowData;
-begin
-  Result := tatAdd;
-  for var Cnt := 0 to Self.FWindowDataList.Count-1 do begin
-    if Self.FWindowDataList[Cnt].IsApplicationExist(AClasName, AExeName) then begin
-      // アプリが登録されているとき
-      FData := Self.FWindowDataList[Cnt];
-      FData.SetData(AAppName, AClasName, AExeName, ARect);
-      Self.FWindowDataList[Cnt] := FData;
-      Result := tatOverwirte;
-      Exit;
-    end;
-  end;
-  // アプリが登録されていないとき
-  FData.SetData(AAppName, AClasName, AExeName, ARect);
-  Self.FWindowDataList.Add(FData);
-end;
+//function TWindowManager.Add(AAppName, AClasName, AExeName: string; ARect: TRect): TAddType;
+//var
+//  FData: TWindowData;
+//begin
+//  Result := tatAdd;
+//  for var Cnt := 0 to Self.FWindowDataList.Count-1 do begin
+//    if Self.FWindowDataList[Cnt].IsApplicationExist(AClasName, AExeName) then begin
+//      // アプリが登録されているとき
+//      FData := Self.FWindowDataList[Cnt];
+//      FData.SetData(AAppName, AClasName, AExeName, ARect);
+//      Self.FWindowDataList[Cnt] := FData;
+//      Result := tatOverwirte;
+//      Exit;
+//    end;
+//  end;
+//  // アプリが登録されていないとき
+//  FData.SetData(AAppName, AClasName, AExeName, ARect);
+//  Self.FWindowDataList.Add(FData);
+//end;
 
 function TWindowManager.Count: Integer;
 begin
   Result := Self.FWindowDataList.Count;
+end;
+
+procedure TWindowManager.Add(AAppName, AClasName, AExeName: string; ARect: TRect);
+var
+  FData: TWindowData;
+begin
+  FData.SetData(AAppName, AClasName, AExeName, ARect);
+  Self.FWindowDataList.Add(FData);
+end;
+
+procedure TWindowManager.Update(AClasName, AExeName: string; ARect: TRect);
+var
+  FData: TWindowData;
+begin
+  for var Cnt := 0 to Self.FWindowDataList.Count-1 do begin
+    if Self.FWindowDataList[Cnt].IsApplicationExist(AClasName, AExeName) then begin
+      // アプリが登録されているとき
+      FData := Self.FWindowDataList[Cnt];
+      FData.SetData(AClasName, AExeName, ARect);
+      Self.FWindowDataList[Cnt] := FData;
+      Exit;
+    end;
+  end;
 end;
 
 procedure TWindowManager.LoadFromFile(AFileName: string);
