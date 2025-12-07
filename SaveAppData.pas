@@ -12,27 +12,27 @@ const
 
 type
   TFormSaveAppData = class(TForm)
+    ButtonCancel: TButton;
+    ButtonOK: TButton;
+    ButtonSave: TButton;
+    GroupBoxAppData: TGroupBox;
+    Label1: TLabel;
+    Label2: TLabel;
+    LabelClassName: TLabel;
+    LabelClassNameCaption: TLabel;
+    LabeledEditAppName: TLabeledEdit;
+    LabelExeName: TLabel;
+    LabelExeNameCaption: TLabel;
+    LabelHeader: TLabel;
+    LabelTitle: TLabel;
+    LabelTitleCaption: TLabel;
     PageControl: TPageControl;
     TabSheet1: TTabSheet;
     TabSheet2: TTabSheet;
-    Label1: TLabel;
-    Label2: TLabel;
-    ButtonOK: TButton;
     TabSheet3: TTabSheet;
-    LabelHeader: TLabel;
-    GroupBoxAppData: TGroupBox;
-    LabelTitleCaption: TLabel;
-    LabelClassNameCaption: TLabel;
-    LabelExeNameCaption: TLabel;
-    LabelTitle: TLabel;
-    LabelClassName: TLabel;
-    LabelExeName: TLabel;
-    LabeledEditAppName: TLabeledEdit;
-    ButtonCancel: TButton;
-    ButtonSave: TButton;
-    procedure ButtonSaveClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure ButtonSaveClick(Sender: TObject);
   private
     { Private 宣言 }
     FIgnreList: TStringList;
@@ -63,56 +63,6 @@ implementation
 
 uses Main, UnitUtils;
 
-// ヘルパ: ウィンドウを可能な限りフォアグラウンド/アクティブにする
-//procedure ForceActivateWindow(AHandle: HWND);
-//var
-//  FG, NextFG: HWND;
-//  ForeThreadID, ThisThreadID: DWORD;
-//  TryCount: Integer;
-//begin
-//  if AHandle = 0 then Exit;
-//
-//  // 短いループで複数回試す（いきなり諦めない）
-//  for TryCount := 1 to 3 do begin
-//    // 可視化/復元
-//    if not IsWindowVisible(AHandle) then ShowWindow(AHandle, SW_SHOW);
-//    if IsIconic(AHandle) then ShowWindow(AHandle, SW_RESTORE);
-//
-//    // まず通常の API を試す
-//    if SetForegroundWindow(AHandle) then Exit;
-//
-//    // フォアグラウンドウィンドウのスレッドと入力を付け替えて試す
-//    FG := GetForegroundWindow;
-//    if FG <> 0 then begin
-//      ForeThreadID := GetWindowThreadProcessId(FG, nil);
-//      ThisThreadID := GetCurrentThreadId;
-//      if (ForeThreadID <> 0) and (ForeThreadID <> ThisThreadID) then begin
-//        AttachThreadInput(ForeThreadID, ThisThreadID, True);
-//        try
-//          if SetForegroundWindow(AHandle) then Exit;
-//        finally
-//          AttachThreadInput(ForeThreadID, ThisThreadID, False);
-//        end;
-//      end;
-//    end;
-//
-//    // トップモスト一時化トリック
-//    SetWindowPos(AHandle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE);
-//    Sleep(20);
-//    SetWindowPos(AHandle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE);
-//
-//    // もう一度試す
-//    if SetForegroundWindow(AHandle) then Exit;
-//
-//    // またはトップへ上げる
-//    BringWindowToTop(AHandle);
-//
-//    // 少し待ってから再試
-//    Sleep(30);
-//    Application.ProcessMessages;
-//  end;
-//end;
-
 type
   // https://learn.microsoft.com/ja-jp/windows/win32/api/winuser/ns-winuser-kbdllhookstruct
   PKBDLLHOOKSTRUCT = ^KBDLLHOOKSTRUCT;
@@ -124,10 +74,6 @@ type
     dwExtraInfo: ULONG_PTR; // 追加情報
   end;
 
-var
-  hHook: Winapi.Windows.HHOOK;
-
-type
   // フックからメインスレッドへ渡すための軽量レコード
   PAppInfo = ^TAppInfo;
   TAppInfo = record
@@ -137,9 +83,11 @@ type
     ExeName: PWideChar;
   end;
 
+var
+  hHook: Winapi.Windows.HHOOK;
+
 const
   LLKHF_INJECTED = $00000010;
-
 
 
 function TFormSaveAppData.TryGetTitle(AHandle: hWnd; var ATitle: string): Boolean;
@@ -285,113 +233,6 @@ begin
     FreeMem(P);
   end;
 end;
-
-//procedure TFormSaveAppData.WMSetAppData(var Msg: TMessage);
-//
-//var
-//  P: PAppInfo;
-//  sTitle, sClass, sExe: string;
-//begin
-//  // メインスレッドで受け取り、文字列へコピーしてから解放する
-//  // 送信側で WPARAM に入れているので WParam を使って復元する
-//  P := PAppInfo(Pointer(Msg.WParam));
-//  if P = nil then Exit;
-//  try
-//    sTitle := P.Title;
-//    sClass := P.ClassName;
-//    sExe := P.ExeName;
-//    ProcSetAppData(P^.Handle, sTitle, sClass, sExe);
-//
-//    // フォームを前面に出してアクティブにする試み
-//    try
-//      // 非表示なら表示、最小化なら復元
-//      if not Visible then
-//        Show;
-//      if IsIconic(Handle) then
-//        ShowWindow(Handle, SW_RESTORE);
-//
-//      // まずは VCL 側で前面へ
-//      BringToFront;
-//
-//      // OS にフォアグラウンド権限があれば SetForegroundWindow が成功する
-//      // フォームをフォアグラウンドにしようとします。失敗した場合は
-//      // Windows のフォアグラウンド制御規則を回避するために追加の方法を試みます。
-//      if not SetForegroundWindow(Handle) then begin
-//        // このプロセスがフォアグラウンドにできるよう許可を試みます（状況により有効）。
-//        AllowSetForegroundWindow(GetCurrentProcessId);
-//        // 失敗する場合は Foreground ウィンドウのスレッドと入出力を共有して試す
-//        var FG := GetForegroundWindow;
-//        if FG <> 0 then begin
-//          var ForeThreadID := GetWindowThreadProcessId(FG, nil);
-//          var ThisThreadID := GetCurrentThreadId;
-//          if ForeThreadID <> 0 then begin
-//            AttachThreadInput(ForeThreadID, ThisThreadID, True);
-//            try
-//              SetForegroundWindow(Handle);
-//            finally
-//              AttachThreadInput(ForeThreadID, ThisThreadID, False);
-//            end;
-//          end;
-//        end;
-//      end;
-//
-//      // それでも前面に出ていない場合は、一時的にウィンドウを最前面にしてから元に戻す
-//      if GetForegroundWindow <> Handle then begin
-//        try
-//          // Ensure visible/restored
-//          if not Visible then Show;
-//          if IsIconic(Handle) then ShowWindow(Handle, SW_RESTORE);
-//
-//          // 一時的にトップモストに設定し（前面へ）、その後解除する — 多くの場合、前面に来ます
-//          SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_SHOWWINDOW);
-//          SetWindowPos(Handle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_SHOWWINDOW);
-//
-//          // 再度前面に移動し、フォアグラウンド化を試みます
-//          BringWindowToTop(Handle);
-//          SetForegroundWindow(Handle);
-//        except
-//          // 失敗しても問題ないので無視します
-//        end;
-//      end;
-//
-//      // 最後に OS / VCL 両方でアクティブ化（フォアグラウンド取得を強化）
-//      ForceActivateWindow(Handle);
-//      SetActiveWindow(Handle);
-//      // 新規登録ページ（ActivePageIndex = 2）の場合はテキストボックスへ明示的にフォーカス
-//      // を与えて、キーボード入力ができるようにする。
-//      if PageControl.ActivePageIndex = 2 then begin
-//        if Assigned(LabeledEditAppName) and LabeledEditAppName.Visible and LabeledEditAppName.Enabled then
-//          LabeledEditAppName.SetFocus;
-//      end
-//      else begin
-//        // それ以外はフォーム自体にフォーカス
-//        SetFocus;
-//      end;
-//      // それでもタイトルバーがアクティブ色になっていない場合はタスクバー／ウィンドウを点滅させて
-//      // ユーザーの注意を促す（SetForegroundWindow が環境によって拒否されることがあるための代替手段）
-//      if GetForegroundWindow <> Handle then begin
-//        var fw: TFlashWInfo;
-//        fw.cbSize := SizeOf(fw);
-//        fw.hwnd := Handle;
-//        // ウィンドウ本体とタスクトレイの両方を点滅
-//        fw.dwFlags := FLASHW_ALL;
-//        fw.uCount := 3; // 点滅回数
-//        fw.dwTimeout := 0;
-//        FlashWindowEx(fw);
-//      end;
-//    except
-//      // フォアグラウンドに出来ないケースは許容（例えば別セキュリティ制約） — 失敗は無視
-//    end;
-//  finally
-//    if P.Title <> nil then
-//      StrDispose(P.Title);
-//    if P.ClassName <> nil then
-//      StrDispose(P.ClassName);
-//    if P.ExeName <> nil then
-//      StrDispose(P.ExeName);
-//    FreeMem(P);
-//  end;
-//end;
 
 procedure TFormSaveAppData.ProcSetAppData(AHandle: hWnd; ATitle, AClassName, AExeName: string);
 begin

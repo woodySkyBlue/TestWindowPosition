@@ -10,23 +10,18 @@ uses
 
 type
   TFormMain = class(TForm)
-    CheckBoxAddApplication: TCheckBox;
     MemoAppList: TMemo;
     ButtonUpdateAppPosition: TButton;
     ButtonSaveAppPosition: TButton;
-    procedure CheckBoxAddApplicationClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure ButtonUpdateAppPositionClick(Sender: TObject);
     procedure ButtonSaveAppPositionClick(Sender: TObject);
   private
     FIgnreList: TStringList;
-    function TryGetAppInfo(AHandle: hWnd; var ATitle, AClassName, AExeName: string): Boolean; overload;
     function TryGetAppInfo(AHandle: hWnd; var AClassName, AExeName: string): Boolean; overload;
-    function TryGetTitle(AHandle: hWnd; var ATitle: string): Boolean;
     function TryGetClassName(AHandle: hWnd; var AName: string): Boolean;
     function TryGetExeName(AHandle: hWnd; var AName: string): Boolean;
-    procedure ProcSetAppData(AHandle: hWnd; ATitle, AClassName, AExeName: string);
     procedure ProcUpdateMemoAppList;
   public
     FWindowManager: TWindowManager;
@@ -44,48 +39,7 @@ implementation
 uses
   SaveAppData, UnitUtils;
 
-//type
-//  // https://learn.microsoft.com/ja-jp/windows/win32/api/winuser/ns-winuser-kbdllhookstruct
-//  PKBDLLHOOKSTRUCT = ^KBDLLHOOKSTRUCT;
-//  KBDLLHOOKSTRUCT = record
-//    vkCode: DWORD;   // 仮想キーコード
-//    scanCode: DWORD; // キーのハードウェアスキャンコード
-//    flags: DWORD;    // イベントフラグ
-//    time: DWORD;     // イベントのタイムスタンプ
-//    dwExtraInfo: ULONG_PTR; // 追加情報
-//  end;
-//
-//var
-//  hHook: Winapi.Windows.HHOOK;
-//
-//const
-//  LLKHF_INJECTED = $00000010;
-
-
-//function KeyHookProc(nCode: Integer; wParam: WPARAM; lParam: LPARAM): LRESULT; stdcall;
-//var
-//  p: PKBDLLHOOKSTRUCT;
-//  FTitle, FClassName, FExeName: string;
-//begin
-//  Result := CallNextHookEx(hHook, nCode, wParam, lParam);
-//  // nCode が負のときはフックチェーンを介して次のフックに処理を渡す必要がある
-//  if (nCode < 0) then Exit;
-//  // lParam値をPKBDLLHOOKSTRUCT型のポインタ型に変換
-//  p := PKBDLLHOOKSTRUCT(lParam);
-//  // 自身が生成した入力は無視する（注: Injectedフラグの確認）
-//  if (p^.flags and LLKHF_INJECTED) <> 0 then Exit;
-//  if (GetAsyncKeyState(VK_SHIFT) and $8000) <> 0 then begin
-//    // Shiftキーをクリックしたとき
-//    if (wParam = WM_KEYUP) or (wParam = WM_SYSKEYUP) then begin
-//      // Shiftキーを離したとき
-//      var FHandle := GetForegroundWindow;
-//      if FormMain.TryGetAppInfo(FHandle, FTitle, FClassName, FExeName) then
-//        FormMain.ProcSetAppData(FHandle, FTitle, FClassName, FExeName);
-//    end;
-//  end;
-//end;
-
-function EnumWindowProc(AHandle: hWnd; lPalam: LPARAM): Boolean;
+function EnumWindowProc(AHandle: hWnd; lPalam: LPARAM): Boolean; stdcall;
 // アプリケーション表示位置を変更
 var
   FClassName, FExeName: string;
@@ -96,6 +50,7 @@ begin
       if F.IsApplicationExist(FClassName, FExeName) then begin
         var P := F.Position;
         SetWindowPos(AHandle, 0, P.Left, P.Top, P.Width, P.Height, SWP_NOZORDER);
+        Break; // マッチしたら検索終了
       end;
     end;
   end;
@@ -150,43 +105,6 @@ begin
   EnumWindows(@EnumWindowProc, 0);
 end;
 
-procedure TFormMain.ProcSetAppData(AHandle: hWnd; ATitle, AClassName, AExeName: string);
-const
-  MES = 'アプリケーション表示位置を変更しました。';
-  //WM_FORCEACTIVATE = WM_USER + 1;
-var
-  FRect: Winapi.Windows.TRect;
-begin
-  if FIgnreList.IndexOf(AExeName) < 0 then begin
-    // 除外Exe名ファイルにExe名が登録されていない
-    GetWindowRect(AHandle, FRect);
-    if FWindowManager.IsApplicationExist(AClassName, AExeName) then begin
-      // 登録済みのアプリケーション
-      CenterDlg(Self, MES, '情報', TMsgDlgType.mtInformation, [TMsgDlgBtn.mbOK]);
-      FWindowManager.Update(AClassName, AExeName, FRect);
-    end
-    else begin
-      CenterDlg(Self, '111', '情報', TMsgDlgType.mtInformation, [TMsgDlgBtn.mbOK, TMsgDlgBtn.mbNo]);
-
-      FormSaveAppData := TFormSaveAppData.Create(Application);
-      try
-        FormSaveAppData.Position := poMainFormCenter;
-        FormSaveAppData.LabelTitle.Caption := ATitle;
-        FormSaveAppData.LabelClassName.Caption := AClassName;
-        FormSaveAppData.LabelExeName.Caption := AExeName;
-        FormSaveAppData.WindowState := TWindowState.wsNormal;
-        FormSaveAppData.ShowModal;
-        Application.ProcessMessages;
-        if FormSaveAppData.ModalResult = mrOk then
-          FWindowManager.Add(FormSaveAppData.LabeledEditAppName.Text, AClassName, AExeName, FRect);
-      finally
-        FormSaveAppData.Free;
-      end;
-    end;
-    ProcUpdateMemoAppList;
-  end;
-end;
-
 procedure TFormMain.ProcUpdateMemoAppList;
 const
   S = '%s [Left=%d Top=%d Widht=%d Height=%d]';
@@ -197,23 +115,6 @@ begin
     var P := F.Position;
     MemoAppList.Lines.Add(Format(S, [F.AppName, P.Left, P.Top, P.Width, P.Height]));
   end;
-end;
-
-procedure TFormMain.CheckBoxAddApplicationClick(Sender: TObject);
-begin
-//  if CheckBoxAddApplication.Checked then begin
-//    // フックを登録（グローバルにキーボードを監視）
-//    if hHook = 0 then
-//      hHook := SetWindowsHookEx(WH_KEYBOARD_LL, @KeyHookProc, HInstance, 0)
-//    else
-//      RaiseLastOSError;
-//  end
-//  else begin
-//    if hHook <> 0 then begin
-//      UnhookWindowsHookEx(hHook);
-//      hHook := 0;
-//    end;
-//  end;
 end;
 
 function TFormMain.TryGetClassName(AHandle: hWnd; var AName: string): Boolean;
@@ -255,27 +156,9 @@ begin
   end;
 end;
 
-function TFormMain.TryGetTitle(AHandle: hWnd; var ATitle: string): Boolean;
-var
-  FTitle: array[0..MAX_PATH-1] of char;
-begin
-  Result := False;
-  // アプリケーションのタイトル取得
-  FillChar(FTitle, SizeOf(FTitle), #0);
-  if GetWindowText(Handle, @FTitle, MAX_PATH) <> 0 then begin
-    ATitle := FTitle;
-    Result := True;
-  end;
-end;
-
 function TFormMain.TryGetAppInfo(AHandle: hWnd; var AClassName, AExeName: string): Boolean;
 begin
   Result := TryGetClassName(AHandle, AClassName) and TryGetExeName(AHandle, AExeName);
-end;
-
-function TFormMain.TryGetAppInfo(AHandle: hWnd; var ATitle, AClassName, AExeName: string): Boolean;
-begin
-  Result := TryGetTitle(AHandle, ATitle) and TryGetClassName(AHandle, AClassName) and TryGetExeName(AHandle, AExeName);
 end;
 
 end.

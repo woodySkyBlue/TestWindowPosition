@@ -21,19 +21,6 @@ object FormMain: TFormMain
     938
     664)
   TextHeight = 25
-  object CheckBoxAddApplication: TCheckBox
-    Left = 10
-    Top = 16
-    Width = 146
-    Height = 26
-    Margins.Left = 5
-    Margins.Top = 5
-    Margins.Right = 5
-    Margins.Bottom = 5
-    Caption = #12450#12503#12522#12398#30331#37682
-    TabOrder = 0
-    OnClick = CheckBoxAddApplicationClick
-  end
   object MemoAppList: TMemo
     Left = 0
     Top = 59
@@ -45,7 +32,7 @@ object FormMain: TFormMain
     Margins.Bottom = 5
     Align = alBottom
     ScrollBars = ssBoth
-    TabOrder = 1
+    TabOrder = 0
   end
   object ButtonUpdateAppPosition: TButton
     Left = 780
@@ -58,11 +45,11 @@ object FormMain: TFormMain
     Margins.Bottom = 5
     Anchors = [akTop, akRight]
     Caption = #30011#38754#20301#32622#35373#23450
-    TabOrder = 2
+    TabOrder = 1
     OnClick = ButtonUpdateAppPositionClick
   end
   object ButtonSaveAppPosition: TButton
-    Left = 166
+    Left = 0
     Top = 11
     Width = 195
     Height = 38
@@ -71,7 +58,7 @@ object FormMain: TFormMain
     Margins.Right = 5
     Margins.Bottom = 5
     Caption = #12450#12503#12522#34920#31034#20301#32622#12398#35352#25014
-    TabOrder = 3
+    TabOrder = 2
     OnClick = ButtonSaveAppPositionClick
   end
 end

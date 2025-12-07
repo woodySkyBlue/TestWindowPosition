@@ -31,8 +31,6 @@ object FormSaveAppData: TFormSaveAppData
     ActivePage = TabSheet3
     Align = alClient
     TabOrder = 0
-    ExplicitTop = 10
-    ExplicitHeight = 411
     object TabSheet1: TTabSheet
       Margins.Left = 5
       Margins.Top = 5
