@@ -6,13 +6,14 @@ uses
   Winapi.Windows, Winapi.Messages,
   System.SysUtils, System.Variants, System.Classes,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls,
-  PsAPI, UnitWindowPosition;
+  PsAPI, UnitWindowPosition, Vcl.CheckLst;
 
 type
   TFormMain = class(TForm)
     MemoAppList: TMemo;
     ButtonUpdateAppPosition: TButton;
     ButtonSaveAppPosition: TButton;
+    CheckListBoxApp: TCheckListBox;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure ButtonUpdateAppPositionClick(Sender: TObject);
@@ -47,7 +48,10 @@ begin
   if FormMain.TryGetAppInfo(AHandle, FClassName, FExeName) and IsWindowVisible(AHandle) then begin
     for var Cnt := 0 to FormMain.FWindowManager.Count-1 do begin
       var F := FormMain.FWindowManager.Data[Cnt];
-      if F.IsApplicationExist(FClassName, FExeName) then begin
+      // CheckListBoxAppでアプリケーションがチェックされているか確認
+      var FIndex := FormMain.CheckListBoxApp.Items.IndexOfObject(F);
+      if (FIndex >= 0) and FormMain.CheckListBoxApp.Checked[FIndex]
+          and F.IsApplicationExist(FClassName, FExeName) then begin
         var P := F.Position;
         SetWindowPos(AHandle, 0, P.Left, P.Top, P.Width, P.Height, SWP_NOZORDER);
         Break; // マッチしたら検索終了
@@ -109,11 +113,16 @@ procedure TFormMain.ProcUpdateMemoAppList;
 const
   S = '%s [Left=%d Top=%d Widht=%d Height=%d]';
 begin
-  MemoAppList.Clear;
-  for var Cnt := 0 to FWindowManager.Count-1 do begin
-    var F := FWindowManager.Data[Cnt];
-    var P := F.Position;
-    MemoAppList.Lines.Add(Format(S, [F.AppName, P.Left, P.Top, P.Width, P.Height]));
+  CheckListBoxApp.Items.BeginUpdate;
+  try
+    CheckListBoxApp.Items.Clear;
+    for var Cnt := 0 to FWindowManager.Count-1 do begin
+      var F := FWindowManager.Data[Cnt];
+      var P := F.Position;
+      CheckListBoxApp.Items.AddObject(Format(S, [F.AppName, P.Left, P.Top, P.Width, P.Height]), F);
+    end;
+  finally
+    CheckListBoxApp.Items.EndUpdate;
   end;
 end;
 

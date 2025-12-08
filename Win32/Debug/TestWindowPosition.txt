@@ -1,2 +1,2 @@
-Delphi,TAppBuilder,bds.exe,1370,2,2470,2088
-ƒƒ‚’ ,Notepad,Notepad.exe,1248,467,1052,1121
+WinMerge,WinMergeWindowClassW,WinMergeU.exe,45,88,2216,1570
+ƒƒ‚’ ,Notepad,Notepad.exe,1745,476,1103,1121

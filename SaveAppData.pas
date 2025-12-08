@@ -196,9 +196,6 @@ begin
     Self.FClassCaption := P.ClassName;
     Self.FExeName := P.ExeName;
     ProcSetAppData(P^.Handle, Self.FTitle, Self.FClassCaption, Self.FExeName);
-//    SetForegroundWindow(Handle);
-//    // 識別用アプリケーション名入力ボックスをアクティブにする
-//    LabeledEditAppName.SetFocus;
     try
       // OS にフォアグラウンド権限があれば SetForegroundWindow が成功する
       // フォームをフォアグラウンドにしようとします。失敗した場合は

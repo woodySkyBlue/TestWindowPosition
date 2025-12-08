@@ -15,7 +15,7 @@ type
     Height: Integer;
   end;
 
-  TWindowData = record
+  TWindowData = class
   private
     FAppName: string;
     FClassName: string;
@@ -37,13 +37,12 @@ type
 
   TWindowManager = class
   private
-    FWindowDataList: TList<TWindowData>;
+    FWindowDataList: TObjectList<TWindowData>;
     function GetData(AIndex: Integer): TWindowData;
   public
     constructor Create;
     destructor Destroy; override;
     function IsApplicationExist(AClassName, AExeName: string): Boolean;
-    //function Add(AAppName, AClasName, AExeName: string; ARect: TRect): TAddType;
     function Count: Integer;
     function IsAppNameExist(AAppName: string): Boolean;
     procedure Add(AAppName, AClasName, AExeName: string; ARect: TRect);
@@ -123,28 +122,28 @@ end;
 
 constructor TWindowManager.Create;
 begin
-  FWindowDataList := TList<TWindowData>.Create;
+  FWindowDataList := TObjectList<TWindowData>.Create(True);
 end;
 
 destructor TWindowManager.Destroy;
 begin
-  if Assigned(FWindowDataList) then FWindowDataList.Free;
+  FreeAndNil(FWindowDataList);
   inherited;
 end;
 
 function TWindowManager.GetData(AIndex: Integer): TWindowData;
 begin
-  Result.ClassName := '';
-  Result.ExeName := '';
-  if (AIndex >= 0) and (AIndex < Self.FWindowDataList.Count) then
-    Result := Self.FWindowDataList[AIndex];
+  Result := nil;
+  if Assigned(FWindowDataList) and (AIndex >= 0) and (AIndex < FWindowDataList.Count) then
+    Result := FWindowDataList[AIndex];
 end;
 
 function TWindowManager.IsApplicationExist(AClassName, AExeName: string): Boolean;
 begin
   Result := False;
-  for var Cnt := 0 to Self.FWindowDataList.Count-1 do begin
-    if Self.FWindowDataList[Cnt].IsApplicationExist(AClassName, AExeName) then begin
+  if not Assigned(FWindowDataList) then Exit;
+  for var Cnt := 0 to FWindowDataList.Count-1 do begin
+    if FWindowDataList[Cnt].IsApplicationExist(AClassName, AExeName) then begin
       Result := True;
       Exit;
     end;
@@ -154,57 +153,47 @@ end;
 function TWindowManager.IsAppNameExist(AAppName: string): Boolean;
 begin
   Result := False;
-  for var Cnt := 0 to Self.FWindowDataList.Count-1 do begin
-    if Self.FWindowDataList[Cnt].IsAppNameExist(AAppName) then begin
+  if not Assigned(FWindowDataList) then Exit;
+  for var Cnt := 0 to FWindowDataList.Count-1 do begin
+    if FWindowDataList[Cnt].IsAppNameExist(AAppName) then begin
       Result := True;
       Exit;
     end;
   end;
 end;
 
-//function TWindowManager.Add(AAppName, AClasName, AExeName: string; ARect: TRect): TAddType;
-//var
-//  FData: TWindowData;
-//begin
-//  Result := tatAdd;
-//  for var Cnt := 0 to Self.FWindowDataList.Count-1 do begin
-//    if Self.FWindowDataList[Cnt].IsApplicationExist(AClasName, AExeName) then begin
-//      // アプリが登録されているとき
-//      FData := Self.FWindowDataList[Cnt];
-//      FData.SetData(AAppName, AClasName, AExeName, ARect);
-//      Self.FWindowDataList[Cnt] := FData;
-//      Result := tatOverwirte;
-//      Exit;
-//    end;
-//  end;
-//  // アプリが登録されていないとき
-//  FData.SetData(AAppName, AClasName, AExeName, ARect);
-//  Self.FWindowDataList.Add(FData);
-//end;
-
 function TWindowManager.Count: Integer;
 begin
-  Result := Self.FWindowDataList.Count;
+  if Assigned(FWindowDataList) then
+    Result := FWindowDataList.Count
+  else
+    Result := 0;
 end;
 
 procedure TWindowManager.Add(AAppName, AClasName, AExeName: string; ARect: TRect);
 var
   FData: TWindowData;
 begin
-  FData.SetData(AAppName, AClasName, AExeName, ARect);
-  Self.FWindowDataList.Add(FData);
+  FData := TWindowData.Create;
+  try
+    FData.SetData(AAppName, AClasName, AExeName, ARect);
+    FWindowDataList.Add(FData);
+  except
+    FData.Free;
+    raise;
+  end;
 end;
 
 procedure TWindowManager.Update(AClasName, AExeName: string; ARect: TRect);
 var
   FData: TWindowData;
 begin
-  for var Cnt := 0 to Self.FWindowDataList.Count-1 do begin
-    if Self.FWindowDataList[Cnt].IsApplicationExist(AClasName, AExeName) then begin
+  if not Assigned(FWindowDataList) then Exit;
+  for var Cnt := 0 to FWindowDataList.Count-1 do begin
+    if FWindowDataList[Cnt].IsApplicationExist(AClasName, AExeName) then begin
       // アプリが登録されているとき
-      FData := Self.FWindowDataList[Cnt];
+      FData := FWindowDataList[Cnt];
       FData.SetData(AClasName, AExeName, ARect);
-      Self.FWindowDataList[Cnt] := FData;
       Exit;
     end;
   end;
@@ -215,13 +204,20 @@ var
   FData: TWindowData;
 begin
   if FileExists(AFileName) then begin
-    Self.FWindowDataList.Clear;
+    if Assigned(FWindowDataList) then
+      FWindowDataList.Clear;
     var FList := TStringList.Create;
     try
       FList.LoadFromFile(AFileName);
       for var Cnt := 0 to FList.Count-1 do begin
-        FData.SetData(FList[Cnt]);
-        Self.FWindowDataList.Add(FData);;
+        FData := TWindowData.Create;
+        try
+          FData.SetData(FList[Cnt]);
+          FWindowDataList.Add(FData);
+        except
+          FData.Free;
+          raise;
+        end;
       end;
     finally
       FList.Free;
@@ -234,7 +230,7 @@ begin
   var FList := TStringList.Create;
   try
     for var Cnt := 0 to Self.Count-1 do
-      Self.FWindowDataList[Cnt].SaveToList(FList);
+      FWindowDataList[Cnt].SaveToList(FList);
     FList.SaveToFile(AFileName);
   finally
     FList.Free;

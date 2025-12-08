@@ -6,7 +6,7 @@ object FormMain: TFormMain
   Margins.Right = 5
   Margins.Bottom = 5
   Caption = 'FormMain'
-  ClientHeight = 664
+  ClientHeight = 541
   ClientWidth = 938
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -19,13 +19,13 @@ object FormMain: TFormMain
   PixelsPerInch = 144
   DesignSize = (
     938
-    664)
+    541)
   TextHeight = 25
   object MemoAppList: TMemo
     Left = 0
-    Top = 59
+    Top = 465
     Width = 938
-    Height = 605
+    Height = 76
     Margins.Left = 5
     Margins.Top = 5
     Margins.Right = 5
@@ -33,6 +33,7 @@ object FormMain: TFormMain
     Align = alBottom
     ScrollBars = ssBoth
     TabOrder = 0
+    ExplicitTop = 588
   end
   object ButtonUpdateAppPosition: TButton
     Left = 780
@@ -60,5 +61,20 @@ object FormMain: TFormMain
     Caption = #12450#12503#12522#34920#31034#20301#32622#12398#35352#25014
     TabOrder = 2
     OnClick = ButtonSaveAppPositionClick
+  end
+  object CheckListBoxApp: TCheckListBox
+    Left = 0
+    Top = 59
+    Width = 938
+    Height = 406
+    Margins.Left = 5
+    Margins.Top = 5
+    Margins.Right = 5
+    Margins.Bottom = 5
+    Align = alBottom
+    Anchors = [akLeft, akTop, akRight, akBottom]
+    ItemHeight = 26
+    TabOrder = 3
+    ExplicitHeight = 529
   end
 end
