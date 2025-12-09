@@ -6,24 +6,30 @@ uses
   Winapi.Windows, Winapi.Messages,
   System.SysUtils, System.Variants, System.Classes,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls,
-  PsAPI, UnitWindowPosition, Vcl.CheckLst;
+  PsAPI, UnitWindowPosition, Vcl.CheckLst, Vcl.ExtCtrls;
 
 type
   TFormMain = class(TForm)
-    MemoAppList: TMemo;
     ButtonUpdateAppPosition: TButton;
-    ButtonSaveAppPosition: TButton;
     CheckListBoxApp: TCheckListBox;
+    PanelBottom: TPanel;
+    ButtonSaveAppPosition: TButton;
+    ButtonCheckAll: TButton;
+    ButtonUnCheckAll: TButton;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure ButtonUpdateAppPositionClick(Sender: TObject);
     procedure ButtonSaveAppPositionClick(Sender: TObject);
+    procedure CheckListBoxAppMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure ButtonCheckAllClick(Sender: TObject);
+    procedure ButtonUnCheckAllClick(Sender: TObject);
   private
     FIgnreList: TStringList;
     function TryGetAppInfo(AHandle: hWnd; var AClassName, AExeName: string): Boolean; overload;
     function TryGetClassName(AHandle: hWnd; var AName: string): Boolean;
     function TryGetExeName(AHandle: hWnd; var AName: string): Boolean;
     procedure ProcUpdateMemoAppList;
+    procedure CheckListBoxAppDrawItem(Control: TWinControl; Index: Integer; Rect: TRect; State: TOwnerDrawState);
   public
     FWindowManager: TWindowManager;
   end;
@@ -73,6 +79,9 @@ begin
     FIgnreList.LoadFromFile(IGNORE_NAME);
   FIgnreList.CaseSensitive := False;
   FormMain.FormStyle := fsStayOnTop;
+  CheckListBoxApp.Style := lbOwnerDrawFixed;
+  CheckListBoxApp.OnDrawItem := CheckListBoxAppDrawItem;
+  CheckListBoxApp.OnMouseDown := CheckListBoxAppMouseDown;  // <-- 変更
 end;
 
 procedure TFormMain.FormDestroy(Sender: TObject);
@@ -82,6 +91,18 @@ begin
     FWindowManager.SaveToFile(ChangeFileExt(Application.ExeName, '.txt'));
     FWindowManager.Free;
   end;
+end;
+
+procedure TFormMain.ButtonCheckAllClick(Sender: TObject);
+begin
+  for var Cnt := 0 to CheckListBoxApp.Count-1 do
+    CheckListBoxApp.Checked[Cnt] := True;
+end;
+
+procedure TFormMain.ButtonUnCheckAllClick(Sender: TObject);
+begin
+  for var Cnt := 0 to CheckListBoxApp.Count-1 do
+    CheckListBoxApp.Checked[Cnt] := False;
 end;
 
 procedure TFormMain.ButtonSaveAppPositionClick(Sender: TObject);
@@ -124,6 +145,40 @@ begin
   finally
     CheckListBoxApp.Items.EndUpdate;
   end;
+end;
+
+procedure TFormMain.CheckListBoxAppDrawItem(Control: TWinControl; Index: Integer; Rect: TRect; State: TOwnerDrawState);
+begin
+  var FCheckListBox := TCheckListBox(Control);
+  // 背景：常に白で統一（選択状態を無視）
+  FCheckListBox.Canvas.Brush.Color := clWindow;
+  FCheckListBox.Canvas.FillRect(Rect);
+  // テキスト色：黒で統一
+  FCheckListBox.Canvas.Font.Color := clBlack;
+  // テキスト描画（左端から 20px のオフセット）
+  FCheckListBox.Canvas.TextOut(Rect.Left + 20, Rect.Top + 2, FCheckListBox.Items[Index]);
+  // フォーカス枠線を上書き（消す）
+  FCheckListBox.Canvas.Pen.Color := clWindow;
+  FCheckListBox.Canvas.Pen.Width := 1;
+  FCheckListBox.Canvas.Brush.Style := bsClear;
+  FCheckListBox.Canvas.Rectangle(Rect.Left, Rect.Top, Rect.Right, Rect.Bottom);
+end;
+
+procedure TFormMain.CheckListBoxAppMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  var FCheckListBox := TCheckListBox(Sender);
+  var FIndex := FCheckListBox.ItemAtPos(Point(X, Y), True);
+  if FIndex < 0 then Exit;
+  // アイテム矩形を取得し、チェックボックス幅分だけ矩形を切り出す
+  var FCheckRect := FCheckListBox.ItemRect(FIndex);
+  // チェックボックス幅（DPIスケールに依存）
+  var FCheckWidth := GetSystemMetrics(SM_CXMENUCHECK);
+  // 余白分を加える（サイズが維持されるように必要に応じて調整）
+  Inc(FCheckRect.Right, - (FCheckRect.Right - FCheckRect.Left));
+  FCheckRect.Right := FCheckRect.Left + FCheckWidth + 4;
+  // チェックボックス以外（行のテキスト領域）をクリックした場合のみ反転
+  if not PtInRect(FCheckRect, Point(X, Y)) then
+    FCheckListBox.Checked[FIndex] := not FCheckListBox.Checked[FIndex];
 end;
 
 function TFormMain.TryGetClassName(AHandle: hWnd; var AName: string): Boolean;

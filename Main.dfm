@@ -6,9 +6,11 @@ object FormMain: TFormMain
   Margins.Right = 5
   Margins.Bottom = 5
   Caption = 'FormMain'
-  ClientHeight = 541
-  ClientWidth = 938
+  ClientHeight = 344
+  ClientWidth = 578
   Color = clBtnFace
+  Constraints.MinHeight = 300
+  Constraints.MinWidth = 500
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -18
@@ -18,27 +20,13 @@ object FormMain: TFormMain
   OnDestroy = FormDestroy
   PixelsPerInch = 144
   DesignSize = (
-    938
-    541)
+    578
+    344)
   TextHeight = 25
-  object MemoAppList: TMemo
-    Left = 0
-    Top = 465
-    Width = 938
-    Height = 76
-    Margins.Left = 5
-    Margins.Top = 5
-    Margins.Right = 5
-    Margins.Bottom = 5
-    Align = alBottom
-    ScrollBars = ssBoth
-    TabOrder = 0
-    ExplicitTop = 588
-  end
   object ButtonUpdateAppPosition: TButton
-    Left = 780
-    Top = 10
-    Width = 148
+    Left = 373
+    Top = 12
+    Width = 195
     Height = 38
     Margins.Left = 5
     Margins.Top = 5
@@ -46,35 +34,82 @@ object FormMain: TFormMain
     Margins.Bottom = 5
     Anchors = [akTop, akRight]
     Caption = #30011#38754#20301#32622#35373#23450
-    TabOrder = 1
+    TabOrder = 0
     OnClick = ButtonUpdateAppPositionClick
-  end
-  object ButtonSaveAppPosition: TButton
-    Left = 0
-    Top = 11
-    Width = 195
-    Height = 38
-    Margins.Left = 5
-    Margins.Top = 5
-    Margins.Right = 5
-    Margins.Bottom = 5
-    Caption = #12450#12503#12522#34920#31034#20301#32622#12398#35352#25014
-    TabOrder = 2
-    OnClick = ButtonSaveAppPositionClick
   end
   object CheckListBoxApp: TCheckListBox
     Left = 0
-    Top = 59
-    Width = 938
-    Height = 406
+    Top = 60
+    Width = 578
+    Height = 223
     Margins.Left = 5
     Margins.Top = 5
     Margins.Right = 5
     Margins.Bottom = 5
     Align = alBottom
     Anchors = [akLeft, akTop, akRight, akBottom]
-    ItemHeight = 26
+    ItemHeight = 25
+    TabOrder = 1
+    OnMouseDown = CheckListBoxAppMouseDown
+    ExplicitTop = 59
+    ExplicitWidth = 938
+    ExplicitHeight = 420
+  end
+  object PanelBottom: TPanel
+    Left = 0
+    Top = 283
+    Width = 578
+    Height = 61
+    Margins.Left = 5
+    Margins.Top = 5
+    Margins.Right = 5
+    Margins.Bottom = 5
+    Align = alBottom
+    BevelOuter = bvNone
+    TabOrder = 2
+    ExplicitTop = 481
+    DesignSize = (
+      578
+      61)
+    object ButtonSaveAppPosition: TButton
+      Left = 373
+      Top = 12
+      Width = 195
+      Height = 38
+      Margins.Left = 5
+      Margins.Top = 5
+      Margins.Right = 5
+      Margins.Bottom = 5
+      Anchors = [akTop, akRight]
+      Caption = #12450#12503#12522#34920#31034#20301#32622#12398#35352#25014
+      TabOrder = 0
+      OnClick = ButtonSaveAppPositionClick
+    end
+  end
+  object ButtonCheckAll: TButton
+    Left = 0
+    Top = 12
+    Width = 113
+    Height = 38
+    Margins.Left = 5
+    Margins.Top = 5
+    Margins.Right = 5
+    Margins.Bottom = 5
+    Caption = #20840#12390#12434#36984#25246
     TabOrder = 3
-    ExplicitHeight = 529
+    OnClick = ButtonCheckAllClick
+  end
+  object ButtonUnCheckAll: TButton
+    Left = 123
+    Top = 12
+    Width = 113
+    Height = 38
+    Margins.Left = 5
+    Margins.Top = 5
+    Margins.Right = 5
+    Margins.Bottom = 5
+    Caption = #36984#25246#35299#38500
+    TabOrder = 4
+    OnClick = ButtonUnCheckAllClick
   end
 end
